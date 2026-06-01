@@ -1,0 +1,19 @@
+# Local secrets
+config.py
+.env
+*.env
+
+# Local data
+data/
+data/eodhd_intraday/
+outputs/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store

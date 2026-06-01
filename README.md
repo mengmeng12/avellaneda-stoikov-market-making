@@ -1,213 +1,196 @@
-# Avellaneda-Stoikov Market Making Inventory Control
+# Avellaneda-Stoikov Market Making with EODHD Intraday Replay
 
-This repository contains a Jupyter notebook implementation of a market making inventory-control simulator based on the Avellaneda-Stoikov framework.
+This repository contains a market-making inventory-control simulator based on the Avellaneda-Stoikov framework.
 
-The current version uses a simulated intraday mid-price process, exponential order-arrival intensities, Poisson executions, inventory limits, and an adverse-selection stress test to compare an inventory-aware market maker against a naive fixed-spread strategy. The repo is designed to be extended from a pure simulation notebook into an intraday-data-driven market making research sandbox.
+The project starts from a pure simulation notebook and extends it into an intraday-data-driven replay framework using EODHD intraday OHLCV bars. The current version compares an inventory-aware Avellaneda-Stoikov market maker against a naive fixed-spread market maker across three US equities: `AAPL.US`, `MSFT.US`, and `NVDA.US`.
 
 ## Notebook
 
-- `avellaneda_stoikov_market_making_inventory_control.ipynb`  
-  Main notebook containing the simulation engine, quote-generation logic, execution model, P&L tracking, Monte Carlo comparison, adverse-selection stress tests, and inventory/quote heatmaps.
+- `avellaneda_stoikov_market_making_eodhd_three_tickers.ipynb`  
+  Main notebook containing the simulation engine, secure EODHD API loading, intraday data ingestion, parameter calibration, Avellaneda-Stoikov replay, naive benchmark replay, three-ticker comparison table, and diagnostic plots.
 
 ## Project Objective
 
-The goal of this project is to study how inventory-aware quoting affects market maker behavior and profitability under different market conditions.
+The goal of this project is to study how inventory-aware quoting affects market maker behavior under empirical intraday price paths.
 
 The notebook focuses on four practical questions:
 
 1. **Inventory control:** How should bid and ask quotes shift when the market maker accumulates long or short inventory?
-2. **Execution risk:** How do order-arrival intensities translate quote distance into fill probability?
-3. **Adverse selection:** What happens when filled trades are systematically followed by unfavorable price moves?
-4. **Strategy comparison:** Does an Avellaneda-Stoikov-style strategy produce better risk-adjusted outcomes than a naive fixed-spread market maker?
-
-## Current Implementation
-
-The notebook implements the following components:
-
-### 1. Parameterized simulation engine
-
-A reusable `MMParams` container controls the main assumptions:
-
-- simulation horizon
-- time step
-- initial mid-price
-- volatility
-- order-arrival intensity scale
-- order-book depth parameter
-- risk aversion
-- inventory limit
-- random seed
-
-### 2. Brownian mid-price process
-
-The mid-price is simulated as an additive Brownian process:
-
-```text
-S_{t+dt} = S_t + sigma * sqrt(dt) * Z_t
-```
-
-This keeps the simulation aligned with the continuous-time intuition in the Avellaneda-Stoikov setup while making the notebook easy to inspect and modify.
-
-### 3. Avellaneda-Stoikov quote logic
-
-The strategy computes an inventory-adjusted reservation price and bid-ask spread:
-
-- Long inventory shifts quotes downward to encourage selling.
-- Short inventory shifts quotes upward to encourage buying.
-- Wider risk aversion and volatility assumptions increase the spread.
-- Inventory limits prevent unlimited accumulation of risky positions.
-
-### 4. Exponential fill intensity
-
-Execution probability is modeled through exponential quote-distance intensity:
-
-```text
-lambda(delta) = A * exp(-k * delta)
-```
-
-This connects quoting aggressiveness directly to expected trade arrivals.
-
-### 5. Naive fixed-spread benchmark
-
-The notebook compares the inventory-aware strategy against a naive market maker using a fixed half-spread. This benchmark makes it easier to isolate the value of inventory-aware quote skewing.
-
-### 6. Adverse-selection stress test
-
-A simple adverse-selection mechanism is included:
-
-- ask hit -> next price move is biased upward
-- bid hit -> next price move is biased downward
-
-This creates a more realistic stress environment where executions can be informative and potentially toxic.
-
-### 7. Monte Carlo evaluation
-
-The notebook runs repeated simulations under different random seeds and reports final P&L statistics for both strategies.
-
-Example results from the current notebook show that the inventory-aware strategy can maintain stronger average P&L and lower instability than the naive benchmark under adverse-selection settings.
-
-### 8. Quote and inventory visualization
-
-The project includes visual diagnostics for:
-
-- mid-price and quote paths
-- inventory trajectories
-- mark-to-market P&L
-- bid-offset heatmaps
-- ask-offset heatmaps
-- spread heatmaps
-
-These plots make the mechanics of inventory-aware quoting easier to understand.
-
-## Key Findings
-
-The current simulation suggests several useful conclusions:
-
-- Inventory-aware quoting is not just a pricing formula; it actively changes trade direction incentives.
-- Under adverse selection, naive fixed-spread quoting can accumulate losses because it does not respond sufficiently to inventory and toxic flow.
-- The Avellaneda-Stoikov strategy can improve average P&L relative to a naive benchmark in the simulated settings.
-- Monte Carlo analysis is necessary because single-path results are noisy and path-dependent.
-- Heatmap diagnostics are useful for understanding how quote offsets change across inventory states.
-
-## Planned Extension: Intraday Data API
-
-This repository is intended to be updated with real intraday data.
-
-Since an intraday data API is available, the next version can replace or supplement the simulated Brownian path with empirical market data.
-
-Potential extensions include:
-
-### 1. Intraday data ingestion
-
-Add an API connector to retrieve:
-
-- timestamped mid-prices
-- bid and ask quotes
-- trade prices and sizes
-- intraday volume
-- realized spread
-- short-horizon returns
-
-### 2. Empirical parameter calibration
-
-Use intraday data to estimate:
-
-- volatility `sigma`
-- arrival intensity scale `A`
-- intensity decay parameter `k`
-- baseline spread
-- adverse-selection or short-term impact parameter
-- intraday seasonality in volatility and liquidity
-
-### 3. Realistic backtesting
-
-Extend the simulator into a backtest framework:
-
-- replay historical intraday price paths
-- simulate limit-order fills using calibrated intensity
-- track inventory, cash, realized P&L, unrealized P&L, and drawdown
-- compare naive quoting, Avellaneda-Stoikov quoting, and calibrated variants
-
-### 4. Strategy variants
-
-Test additional quoting policies:
-
-- fixed-spread market maker
-- inventory-skewed fixed spread
-- Avellaneda-Stoikov baseline
-- volatility-adaptive Avellaneda-Stoikov
-- liquidity-adaptive quote widening
-- inventory hard-stop or soft-penalty variants
-
-### 5. Evaluation dashboard
-
-Add summary metrics such as:
-
-- average final P&L
-- P&L volatility
-- Sharpe-like score
-- max drawdown
-- average absolute inventory
-- inventory limit hit rate
-- fill rate
-- spread capture
-- adverse-selection loss
+2. **Execution risk:** How do quote distances map into simulated fill probabilities?
+3. **Intraday replay:** How does the strategy behave when the Brownian price path is replaced by real intraday price bars?
+4. **Strategy comparison:** Does an Avellaneda-Stoikov-style strategy produce better risk control than a naive fixed-spread market maker?
 
 ## Repository Structure
 
 ```text
 .
+├── .gitignore
 ├── README.md
-└── avellaneda_stoikov_market_making_inventory_control.ipynb
+├── config_example.py
+├── config.py                         # local only; ignored by Git
+└── avellaneda_stoikov_market_making_eodhd_three_tickers.ipynb
 ```
 
-## How to Run
+## Secure API Configuration
 
-Open the notebook in Jupyter, JupyterLab, VS Code, or Google Colab and run the cells from top to bottom.
+The notebook reads the EODHD API token from a local `config.py` file. This file should not be committed to GitHub.
 
-The current version only requires standard scientific Python libraries:
+Create a local `config.py` by copying the example file:
 
-- `numpy`
-- `matplotlib`
+```bash
+cp config_example.py config.py
+```
 
-Future versions with intraday API integration may require additional packages depending on the data provider.
+Then edit `config.py`:
+
+```python
+EODHD_API_TOKEN = "YOUR_REAL_EODHD_API_TOKEN"
+
+EODHD_TICKERS = [
+    "AAPL.US",
+    "MSFT.US",
+    "NVDA.US",
+]
+
+EODHD_INTERVAL = "1m"
+EODHD_SESSION_DATE = "2026-05-29"
+EODHD_USE_REGULAR_HOURS = True
+
+EODHD_CACHE_DIR = "data/eodhd_intraday"
+
+MM_GAMMA = 1e-3
+MM_A = 0.02
+MM_K = 20.0
+MM_QMAX = 50
+MM_SEED = 123
+```
+
+The `.gitignore` file should include:
+
+```gitignore
+config.py
+.env
+*.env
+__pycache__/
+.ipynb_checkpoints/
+data/eodhd_intraday/
+data/raw/
+data/cache/
+outputs/
+.DS_Store
+```
+
+## Methodology
+
+### 1. EODHD Intraday Data
+
+The notebook fetches one-minute intraday OHLCV bars for each ticker. Since the EODHD intraday endpoint provides OHLCV bars rather than a full limit order book, the notebook uses the bar close as a simple mid-price proxy:
+
+```text
+mid_t = close_t
+```
+
+This makes the project an intraday price-path replay, not a full production-grade order-book backtest.
+
+### 2. Empirical Parameter Calibration
+
+For each ticker, the notebook calibrates the toy market-making parameters from the observed price path:
+
+- `S0`: first observed intraday mid price
+- `dt`: median bar interval in seconds
+- `sigma`: standard deviation of price changes divided by `sqrt(dt)`
+- `A`, `k`, `gamma`, and `Qmax`: configurable strategy assumptions
+
+The current version keeps `A` and `k` as controlled assumptions because OHLCV bars do not contain enough information to empirically estimate true limit-order arrival intensities.
+
+### 3. Avellaneda-Stoikov Strategy
+
+The Avellaneda-Stoikov market maker computes an inventory-adjusted reservation price and spread. When inventory becomes long, quotes shift downward to encourage selling; when inventory becomes short, quotes shift upward to encourage buying.
+
+### 4. Naive Fixed-Spread Benchmark
+
+The naive benchmark uses a fixed half-spread and does not adjust quotes based on inventory. This benchmark is intentionally simple, so it can reveal the value and trade-offs of inventory-aware quoting.
+
+### 5. Simulated Fills
+
+Both strategies use the same exponential fill-intensity model:
+
+```text
+lambda(delta) = A * exp(-k * delta)
+```
+
+A closer quote has a higher simulated fill probability, while a wider quote has a lower fill probability.
+
+## Empirical Replay Results
+
+The following run uses one-minute regular-session bars on `2026-05-29` for `AAPL.US`, `MSFT.US`, and `NVDA.US`.
+
+| symbol   |   intraday_return_pct |   sigma_per_sqrt_second |   as_final_pnl |   naive_final_pnl |   as_minus_naive_pnl |   as_trades |   naive_trades |   as_avg_abs_inventory |   naive_avg_abs_inventory |   as_max_abs_inventory |   naive_max_abs_inventory |   as_max_drawdown |   naive_max_drawdown |
+|:---------|----------------------:|------------------------:|---------------:|------------------:|---------------------:|------------:|---------------:|-----------------------:|--------------------------:|-----------------------:|--------------------------:|------------------:|---------------------:|
+| AAPL.US  |                -0.564 |                   0.021 |         -5.173 |            51.322 |              -56.495 |         342 |            249 |                  1.777 |                     9.847 |                     10 |                        26 |            15.978 |               19.120 |
+| MSFT.US  |                 3.033 |                   0.051 |        -19.099 |            62.824 |              -81.923 |         328 |            129 |                  0.877 |                     7.325 |                      6 |                        13 |            22.175 |               41.425 |
+| NVDA.US  |                -0.714 |                   0.036 |         27.140 |            39.090 |              -11.950 |         340 |            211 |                  1.238 |                     2.491 |                      9 |                        10 |             8.112 |                5.412 |
+
+## Result Interpretation
+
+The main result is a trade-off between **raw P&L** and **inventory risk control**.
+
+In this particular replay, the naive fixed-spread strategy produces higher final P&L for all three tickers. However, it does so while carrying materially larger inventory exposure. For example, on `AAPL.US`, the naive strategy has an average absolute inventory of about `9.85` shares versus `1.78` for the Avellaneda-Stoikov strategy. On `MSFT.US`, the gap is about `7.32` versus `0.88`.
+
+This means the naive strategy is not necessarily "better"; it is taking more directional inventory risk. The Avellaneda-Stoikov strategy is behaving more like a risk-controlled market maker: it actively neutralizes inventory and avoids large position buildup, even when that reduces realized P&L.
+
+The `MSFT.US` case is especially informative. MSFT had the strongest intraday trend in this run, rising about `3.03%`. The naive strategy benefited from this environment and ended with higher P&L, but it also experienced a much larger max drawdown: about `41.43` versus `22.18` for the Avellaneda-Stoikov strategy. This supports the idea that inventory-aware quoting can reduce downside instability, even when it gives up upside from accidental directional exposure.
+
+The `NVDA.US` result shows that the risk-control advantage is not automatic. The Avellaneda-Stoikov strategy achieved positive P&L, but its max drawdown was higher than the naive benchmark in this specific path. This highlights the need for parameter calibration rather than assuming the theoretical strategy will dominate under every empirical path.
+
+## Key Takeaways
+
+- The EODHD integration successfully converts the notebook from pure Brownian simulation into empirical intraday replay.
+- The naive strategy wins on raw final P&L in this run, but with substantially larger inventory exposure.
+- The Avellaneda-Stoikov strategy is better interpreted as an inventory-risk-control mechanism, not a guaranteed P&L maximizer.
+- On strongly trending days, a naive market maker may look profitable because it unintentionally carries directional exposure.
+- With only OHLCV bars, fill intensities are still simulated rather than empirically observed.
+- The next research step is to calibrate `A`, `k`, `gamma`, and spread assumptions using richer quote, trade, or order-book data.
+
+## Current Limitations
+
+This is a research prototype, not a production trading system.
+
+Important simplifications include:
+
+- bar close is used as a mid-price proxy;
+- no real bid/ask quote data;
+- no queue-position modeling;
+- no order cancellations or partial fills;
+- no transaction fees or rebates;
+- no latency or market-impact modeling;
+- no empirical calibration of true limit-order fill probabilities.
+
+Therefore, the current results should be interpreted as an empirical replay experiment for inventory-control behavior, not as evidence of live trading profitability.
+
+## Future Extensions
+
+Natural next steps include:
+
+1. Add more trading dates and report average performance across many sessions.
+2. Sweep `gamma`, `A`, `k`, and `Qmax` to study parameter sensitivity.
+3. Add transaction costs, fees, and rebates.
+4. Replace OHLCV mid-price proxy with real bid/ask quote data if available.
+5. Estimate fill intensities from observed trades or quote updates.
+6. Add intraday volatility and liquidity seasonality.
+7. Build a multi-day dashboard with P&L, drawdown, inventory exposure, and fill-rate summaries.
 
 ## Why This Project Is Useful
 
-This repo is a compact but extensible market microstructure project. It demonstrates:
+This repo demonstrates a full path from theory to empirical prototype:
 
-- quantitative modeling of market maker inventory risk
-- stochastic simulation of price paths and fills
-- benchmark comparison between quoting strategies
-- adverse-selection stress testing
-- Monte Carlo evaluation
-- visualization of inventory-dependent quote behavior
-- a clear path from toy simulation to real intraday-data-based research
+- Avellaneda-Stoikov inventory-aware quoting
+- stochastic fill simulation
+- naive benchmark comparison
+- secure API configuration
+- intraday data ingestion
+- cross-ticker replay
+- P&L and inventory diagnostics
+- careful interpretation of strategy trade-offs
 
-## Caveats
-
-The current notebook is a simulation study, not a production trading system.
-
-The Brownian price process, exponential intensity function, and adverse-selection rule are simplified assumptions. They are useful for understanding the mechanics of inventory-aware market making, but real markets require empirical calibration, exchange-specific microstructure assumptions, latency modeling, fee/rebate treatment, and robust risk controls.
-
-The results should therefore be interpreted as a research prototype and educational simulation rather than live trading advice.
+The key lesson is that market-making evaluation should not be based only on final P&L. A strategy that earns more money by carrying larger inventory may be less robust than a strategy that earns less but controls exposure more tightly.
